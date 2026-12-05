@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --color-sky-glow: #0ea5e9;
+  --color-dock-dark: #071a33;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+}
+
+@keyframes orb-float {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.02);
+  }
+}
+
+@keyframes orb-morph {
+  0%, 100% {
+    border-radius: 52% 48% 49% 51% / 48% 52% 48% 52%;
+  }
+  33% {
+    border-radius: 58% 42% 54% 46% / 44% 56% 44% 56%;
+  }
+  66% {
+    border-radius: 45% 55% 43% 57% / 55% 45% 56% 44%;
+  }
+}
+
+@keyframes orb-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+.animate-orb-float {
+  animation: orb-float 5.2s ease-in-out infinite, orb-morph 8s ease-in-out infinite;
+}
+
+.animate-orb-pulse {
+  animation: orb-pulse 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orb-float,
+  .animate-orb-pulse {
+    animation: none;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "KasLuma",
+  "description": "Aplikasi pelacak keuangan pribadi mobile-first dengan asisten AI dan analitik cerdas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

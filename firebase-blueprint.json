@@ -1,0 +1,144 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, currency preference, starting balance, and monthly budget.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "avatar": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80000
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["IDR", "USD", "EUR", "GBP", "SGD", "MYR", "JPY", "AUD", "SAR"]
+        },
+        "monthlyBudget": {
+          "type": "number"
+        },
+        "startingBalance": {
+          "type": "number"
+        },
+        "onboardingCompleted": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "avatar",
+        "currency",
+        "monthlyBudget",
+        "startingBalance",
+        "onboardingCompleted",
+        "createdAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "User expense or income category with icon and color.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"]
+        },
+        "icon": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "color": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "number"
+        }
+      },
+      "required": ["name", "type", "icon", "color", "isDefault", "order"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "User financial transaction record.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income", "transfer"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "date": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "linkedAdminFeeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["type", "amount", "categoryId", "note", "date", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document isolated per authenticated user."
+    },
+    "/users/{uid}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Per-user income and expense categories."
+    },
+    "/users/{uid}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Per-user financial transactions."
+    }
+  }
+}

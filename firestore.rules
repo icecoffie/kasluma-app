@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCurrency(code) {
+      return code in ['IDR', 'USD', 'EUR', 'GBP', 'SGD', 'MYR', 'JPY', 'AUD', 'SAR'];
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'avatar', 'currency',
+          'monthlyBudget', 'startingBalance', 'onboardingCompleted', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'avatar', 'currency',
+          'monthlyBudget', 'startingBalance', 'onboardingCompleted', 'createdAt'
+        ])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 80000
+        && data.currency is string && isValidCurrency(data.currency)
+        && (data.monthlyBudget is int || data.monthlyBudget is float) && data.monthlyBudget >= 0
+        && (data.startingBalance is int || data.startingBalance is float) && data.startingBalance >= 0
+        && data.onboardingCompleted is bool
+        && (data.createdAt is int || data.createdAt is float) && data.createdAt > 0;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'type', 'icon', 'color', 'isDefault', 'order'])
+        && data.keys().hasOnly(['name', 'type', 'icon', 'color', 'isDefault', 'order'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.type is string && data.type in ['expense', 'income']
+        && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 40
+        && data.color is string && data.color.size() == 7 && data.color.matches('^#[0-9a-fA-F]{6}$')
+        && data.isDefault is bool
+        && (data.order is int || data.order is float) && data.order >= 0;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['type', 'amount', 'categoryId', 'note', 'date', 'createdAt'])
+        && data.keys().hasOnly(['type', 'amount', 'categoryId', 'note', 'date', 'createdAt', 'linkedAdminFeeId'])
+        && data.type is string && data.type in ['expense', 'income', 'transfer']
+        && (data.amount is int || data.amount is float) && data.amount > 0
+        && data.categoryId is string && isValidId(data.categoryId)
+        && data.note is string && data.note.size() <= 240
+        && (data.date is int || data.date is float) && data.date > 0
+        && (data.createdAt is int || data.createdAt is float) && data.createdAt > 0
+        && (!('linkedAdminFeeId' in data) || (data.linkedAdminFeeId is string && isValidId(data.linkedAdminFeeId)));
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid) && isValidId(uid);
+      allow list: if false;
+      allow create: if isOwner(uid) && isValidId(uid) && isValidUserProfile(incoming(), uid);
+      allow update: if isOwner(uid)
+        && isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['currency', 'startingBalance', 'monthlyBudget', 'onboardingCompleted'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'avatar', 'currency', 'monthlyBudget', 'startingBalance'])
+        );
+      allow delete: if false;
+
+      match /categories/{categoryId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(categoryId)
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow list: if isOwner(uid) && isValidId(uid);
+        allow create: if isOwner(uid) && isValidId(uid) && isValidId(categoryId)
+          && isValidCategory(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(uid) && isValidId(categoryId)
+          && isValidCategory(incoming())
+          && incoming().type == existing().type
+          && incoming().isDefault == existing().isDefault
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'icon', 'color', 'order'])
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow delete: if isOwner(uid) && isValidId(uid) && isValidId(categoryId)
+          && exists(/databases/$(database)/documents/users/$(uid));
+      }
+
+      match /transactions/{transactionId} {
+        allow get: if isOwner(uid) && isValidId(uid) && isValidId(transactionId)
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow list: if isOwner(uid) && isValidId(uid);
+        allow create: if isOwner(uid) && isValidId(uid) && isValidId(transactionId)
+          && isValidTransaction(incoming())
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow update: if isOwner(uid) && isValidId(uid) && isValidId(transactionId)
+          && isValidTransaction(incoming())
+          && incoming().createdAt == existing().createdAt
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['type', 'amount', 'categoryId', 'note', 'date'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['linkedAdminFeeId'])
+          )
+          && exists(/databases/$(database)/documents/users/$(uid));
+        allow delete: if isOwner(uid) && isValidId(uid) && isValidId(transactionId)
+          && exists(/databases/$(database)/documents/users/$(uid));
+      }
+    }
+  }
+}
